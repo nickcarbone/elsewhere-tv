@@ -295,7 +295,8 @@
       .workspace { grid-template-columns: minmax(0, 1.25fr) minmax(300px, .8fr); gap: 22px; }
       .shell { padding: 0 24px 32px; }
     }
-    @media (max-width: 760px) {
+    /* Phones, and tablets held upright, get one stacked column. */
+    @media (max-width: 760px), (orientation: portrait) and (max-width: 1100px) {
       .shell { padding: 0 16px 24px; }
       .topbar { min-height: 68px; }
       .brand-name { font-size: 18px; letter-spacing: .3em; }
@@ -326,6 +327,38 @@
       .screen-caption { bottom: 10px; left: 14px; }
       .footnote { display: block; }
       .key-help { text-align: left; margin-top: 10px; white-space: normal; }
+    }
+    /* Stacked layout: the player stays pinned to the top of the screen while the
+       guide scrolls underneath, so a channel tapped far down the list plays in
+       view. The main column dissolves into the grid so the pin lasts the whole
+       page, and the guide scrolls with the page instead of inside a box. */
+    @media (max-width: 760px) and (min-height: 520px), (orientation: portrait) and (max-width: 1100px) {
+      html { scroll-padding-top: var(--pin-h, 0px); }
+      .main-column { display: contents; }
+      .player-card {
+        position: sticky; top: 0; z-index: 20; background: var(--ink);
+        box-shadow: 0 14px 28px -14px rgba(0, 0, 0, .85);
+      }
+      .player-topline { min-height: 40px; padding: 0 14px; }
+      .player-controls { flex-direction: row; align-items: center; padding: 10px 12px; gap: 10px; }
+      .player-controls > div:first-child { flex: 1; min-width: 0; }
+      .control-group { flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+      .control-group::-webkit-scrollbar { display: none; }
+      .btn { padding: 12px 12px; font-size: 11px; letter-spacing: .14em; white-space: nowrap; flex: 0 0 auto; }
+      .tune-reason { margin-top: 6px; font-size: 15px; min-height: 0; }
+      .tune-reason:empty { display: none; }
+      .player-hint { display: none; }
+      .detail-card { margin-top: 0; }
+      .workspace { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+      .player-card, .detail-card, .discovery-card, .guide-card { min-width: 0; }
+      .guide-list { max-height: none; overflow: visible; -webkit-mask-image: none; mask-image: none; }
+      .channel-item { padding: 12px 18px 12px 16px; }
+      .item-name { font-size: 22px; }
+      .item-sub { font-size: 10px; }
+      .item-number { font-size: 11px; }
+      .country-head { font-size: 10.5px; }
+      .region-btn { font-size: 11px; padding-bottom: 14px; }
+      .guide-head { position: sticky; top: var(--pin-h, 0px); z-index: 15; background: var(--ink); }
     }
     @media (prefers-reduced-motion: reduce) {
       .osd-banner, .btn, .channel-item, .tuning, .dial-btn { transition: none; }
@@ -1224,6 +1257,19 @@
         filterChannels();
       });
     });
+    // Record the pinned player's height so the guide's sticky header and
+    // scroll-into-view stop just below it rather than underneath it.
+    (() => {
+      const card = document.querySelector('.player-card');
+      const set = () => {
+        const pinned = getComputedStyle(card).position === 'sticky';
+        document.documentElement.style.setProperty('--pin-h', pinned ? card.offsetHeight + 'px' : '0px');
+      };
+      if (window.ResizeObserver) new ResizeObserver(set).observe(card);
+      window.addEventListener('resize', set);
+      set();
+    })();
+
     document.addEventListener('keydown', event => {
       if (event.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(event.target.tagName)) return;
       if (event.metaKey || event.ctrlKey || event.altKey) return;
