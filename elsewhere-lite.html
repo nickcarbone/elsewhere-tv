@@ -121,6 +121,7 @@
 
   /* ---------- player ---------- */
   #player { background: #000; }
+  .stage { position: absolute; inset: 0; }
   #screen { position: absolute; inset: 0; }
   #screen iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
   #screen video { position: absolute; inset: 0; width: 100%; height: 100%; background: #000; object-fit: contain; pointer-events: none; }
@@ -144,6 +145,90 @@
   .l-ctrls .chip { background: rgba(8, 11, 19, 0.7); }
   .l-hint { font: 400 0.8rem/1 var(--mono); letter-spacing: 0.18em; color: var(--muted); text-transform: uppercase; margin-right: 1.4rem; }
   .l-hint kbd { font: inherit; color: var(--gold); border: 1px solid var(--gold-soft); padding: 0.2rem 0.45rem; margin: 0 0.2rem; }
+
+  .touch-only, .l-about, .p-guide-wrap { display: none; }
+
+  /* ---------- touch screens (tablets, phones) ---------- */
+  .touch .touch-only { display: inline-block; }
+  .touch .w-hint, .touch .hint > span:first-child, .touch .l-hint, .touch .c-foot .go kbd { display: none; }
+  .touch .chip { font-size: max(0.85rem, 12px); padding: max(0.85rem, 12px) max(1.2rem, 16px); }
+  .touch .l-ctrls .chip { background: rgba(8, 11, 19, 0.85); border-color: var(--gold-soft); color: var(--bone); }
+  .touch .row .meta, .touch .row .num, .touch .country, .touch .c-facts { font-size: max(0.85rem, 11px); }
+  .touch .list, .touch .tabs { -webkit-user-select: none; user-select: none; }
+  /* Touch screens scroll the list with a finger in either orientation. */
+  .touch .list { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+  .touch .list-inner { transform: none !important; }
+
+  /* ---------- portrait: a tablet held upright ----------
+     The TV layout scales everything to the screen's width, which on an upright
+     tablet makes the type tiny. Here the page becomes a column that scrolls by
+     touch, and while a channel plays the picture sits on top with the guide
+     underneath it. */
+  @media (orientation: portrait) {
+    html { font-size: clamp(9px, calc(100vw / 52), 16px); }
+    .view.active { display: flex; flex-direction: column; }
+
+    #welcome.active { padding: 0 2.4rem; }
+    .w-greeting { font-size: 5.4rem; }
+    .w-line { font-size: 2rem; }
+    .w-meta { font-size: 1.05rem; }
+    .w-actions { flex-direction: column; gap: 1rem; margin-top: 3rem; }
+    .w-btn { min-width: 0; width: 100%; font-size: 1.15rem; padding: 1.4rem 1.6rem; }
+    .w-btn small { font-size: 1.8rem; }
+    .w-clocks { left: 2.4rem; right: 2.4rem; bottom: 3rem; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.4rem 1rem; }
+    .w-clock { font-size: 0.95rem; }
+
+    .g-top { position: static; flex: none; padding: 2rem 1.6rem 1.2rem; }
+    .brand { font-size: 1.9rem; }
+    .brand span { font-size: 0.85rem; }
+    .g-clock { font-size: 1.2rem; }
+    .g-clock small { font-size: 0.9rem; }
+    .tabs { position: static; flex: none; margin: 0 1.6rem; gap: 2.2rem; overflow-x: auto; scrollbar-width: none; }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab { white-space: nowrap; font-size: 1.9rem; padding-bottom: 1.1rem; }
+    .tab sup { font-size: 0.85rem; }
+    .list {
+      position: static; flex: 1 1 auto; min-height: 0; width: auto; margin: 0 0.4rem;
+      overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+      -webkit-mask-image: none; mask-image: none;
+    }
+    .list-inner { transform: none !important; padding-bottom: 2rem; }
+    .country { padding: 2rem 1.2rem 0.6rem; font-size: 0.95rem; }
+    .row { grid-template-columns: 3.4rem 1fr auto; padding: 1.1rem 1.2rem; }
+    .row .num { font-size: 0.95rem; }
+    .row .name { font-size: 2.1rem; }
+    .row .name small { font-size: 0.85rem; }
+    .row .meta { font-size: 0.95rem; }
+    .row .tag { font-size: 0.8rem; }
+    #guide .card { display: none; }
+    .hint { position: static; flex: none; padding: 1rem 1.6rem 1.4rem; border-top: 1px solid var(--line); font-size: 0.9rem; }
+
+    /* Player: picture on top, controls, then the guide. */
+    #player { background: var(--ink); }
+    .stage { position: relative; inset: auto; flex: none; width: 100%; aspect-ratio: 16 / 9; background: #000; }
+    .tuning .t-eyebrow { font-size: 0.95rem; }
+    .tuning .t-name { font-size: 3.4rem; margin-top: 1rem; }
+    .tuning .t-copy { font-size: 1.6rem; padding: 0 2rem; }
+    .tuning .t-actions { font-size: 0.95rem; margin-top: 1.6rem; }
+    .lower {
+      position: static; flex: none; opacity: 1; transform: none; pointer-events: auto;
+      display: block; padding: 1.6rem 1.6rem 1.4rem; background: none; border-bottom: 1px solid var(--line);
+    }
+    .l-num { font-size: 0.95rem; }
+    .l-name { font-size: 3rem; margin-top: 0.6rem; }
+    .l-meta { font-size: 1rem; margin-top: 0.7rem; }
+    .l-note { font-size: 1.5rem; min-height: 0; }
+    .l-note:empty { display: none; }
+    .l-about { display: block; font-size: 1.55rem; line-height: 1.35; font-style: italic; color: var(--bone-dim); margin-top: 0.8rem;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .l-about:empty { display: none; }
+    .l-ctrls { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 0.8rem; margin-top: 1.6rem; }
+    .l-ctrls .chip { display: block; text-align: center; padding: 1.3rem 0.4rem; font-size: max(1rem, 12px); letter-spacing: 0.14em; white-space: nowrap; }
+    .l-ctrls .chip .dot { margin-right: 0.5rem; }
+    .p-guide-wrap { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; padding-top: 1.2rem; }
+  }
+  /* Upright but not touch (a portrait monitor): no Prev/Next, so three columns. */
+  @media (orientation: portrait) { html:not(.touch) .l-ctrls { grid-template-columns: 1fr 1fr; } }
 
   .loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font: 400 0.9rem/1 var(--mono); letter-spacing: 0.3em; color: var(--muted); text-transform: uppercase; }
 </style>
@@ -184,6 +269,7 @@
 
 <!-- Player -->
 <section class="view" id="player" aria-label="Now playing">
+  <div class="stage" id="stage">
   <div id="screen"></div>
   <div class="tuning" id="tuning">
     <div class="t-eyebrow" id="t-eyebrow"></div>
@@ -192,19 +278,24 @@
     <div class="t-actions" id="t-actions"></div>
     <div class="pulse" id="t-pulse"></div>
   </div>
+  </div>
   <div class="lower" id="lower">
     <div>
       <div class="l-num" id="l-num"></div>
       <div class="l-name" id="l-name"></div>
       <div class="l-meta" id="l-meta"></div>
       <div class="l-note" id="l-note"></div>
+      <div class="l-about" id="l-about"></div>
     </div>
     <div class="l-ctrls">
       <span class="l-hint"><kbd>▲ ▼</kbd> channel</span>
+      <button class="chip touch-only" id="p-prev" type="button" aria-label="Previous channel">◀ Prev</button>
       <button class="chip" id="p-guide" type="button">Guide</button>
       <button class="chip" id="p-sound" type="button"><span class="dot"></span><span id="p-sound-label">Sound on</span></button>
+      <button class="chip touch-only" id="p-next" type="button" aria-label="Next channel">Next ▶</button>
     </div>
   </div>
+  <div class="p-guide-wrap" id="p-guide-wrap"></div>
 </section>
 
 <script>
@@ -241,6 +332,12 @@
   };
 
   const $ = (id) => document.getElementById(id);
+  // Touch screens get on-screen Prev/Next and larger controls.
+  const TOUCH = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || 'ontouchstart' in window;
+  if (TOUCH) document.documentElement.classList.add('touch');
+  const PORTRAIT = window.matchMedia ? matchMedia('(orientation: portrait)') : { matches: false };
+  const upright = () => PORTRAIT.matches;
+  const nativeScroll = () => TOUCH || upright();
   const S = {
     view: 'loading', channels: [], tabs: [], tab: 0, row: 0, zone: 'list',
     welcomeIdx: 0, playerIdx: 1, current: null, soundOn: true, seq: 0,
@@ -371,8 +468,22 @@
   const focused = () => (S.tabs[S.tab] ? S.tabs[S.tab].list[S.row] : null);
 
   // ---------- views ----------
+  // Upright, the tabs and list move under the picture while a channel plays,
+  // so you can change channel without leaving the player.
+  function placeGuide() {
+    const inPlayer = upright() && S.view === 'player';
+    const tabs = $('tabs'), list = $('list');
+    if (inPlayer) {
+      if (tabs.parentNode !== $('p-guide-wrap')) { $('p-guide-wrap').append(tabs, list); }
+    } else if (tabs.parentNode !== $('guide')) {
+      $('guide').insertBefore(tabs, $('card'));
+      $('guide').insertBefore(list, $('card'));
+    }
+    return inPlayer;
+  }
   function show(view) {
     S.view = view;
+    placeGuide();
     document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === view));
     if (view === 'welcome') renderWelcome();
     if (view === 'guide') { stopPlayer(); renderGuide(); }
@@ -488,6 +599,15 @@
     const box = $('list'), inner = $('list-inner');
     const row = inner.querySelector(`.row[data-i="${S.row}"]`);
     if (!row) return;
+    if (nativeScroll()) {
+      // On touch screens, and upright, the list scrolls by finger; just make sure the row is visible.
+      inner.style.transform = ''; inner.dataset.offset = '0';
+      const top = row.offsetTop, bottom = top + row.offsetHeight, h = box.clientHeight;
+      if (top < box.scrollTop) box.scrollTop = Math.max(0, top - row.offsetHeight);
+      else if (bottom > box.scrollTop + h) box.scrollTop = bottom - h + row.offsetHeight;
+      return;
+    }
+    if (box.scrollTop) box.scrollTop = 0;
     let offset = parseFloat(inner.dataset.offset || '0');
     const top = row.offsetTop, bottom = top + row.offsetHeight, h = box.clientHeight;
     const pad = row.offsetHeight * 1.5;
@@ -590,6 +710,8 @@
     store('elsewhereLiteLast', c.id);
     placeCursor(c);
     if (S.view !== 'player') { history.pushState({ view: 'player' }, ''); S.view = 'player'; document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'player')); }
+    S.zone = 'list';
+    if (placeGuide()) renderGuide();
     tune(c, 0);
   }
 
@@ -601,6 +723,7 @@
     S.current = next;
     store('elsewhereLiteLast', next.id);
     placeCursor(next);
+    if (S.view === 'player' && placeGuide()) renderGuide();
     tune(next, TUNE_DELAY_MS);
   }
 
@@ -608,7 +731,7 @@
     const seq = ++S.seq;
     clearScreen();
     showTuning(c, 'Tuning', `${c.city || c.country} · ${timeIn(c.timezone).time} local time`, true);
-    if (S.controlsOpen) showBanner(c, true); else hideBanner();
+    if (S.controlsOpen || upright()) showBanner(c, S.controlsOpen); else hideBanner();
     clearTimeout(S.tuneTimer);
     S.tuneTimer = setTimeout(() => { if (seq === S.seq) loadStream(c, seq); }, delay);
   }
@@ -635,7 +758,10 @@
     $('l-name').textContent = c.name;
     $('l-meta').textContent = [c.city || c.country, c.country !== c.city ? c.country : null, t.time, c.language].filter(Boolean).join(' · ');
     if (!S.forcedMute) $('l-note').textContent = '';
+    $('l-about').textContent = [c.category, usually(c, t.hour)].filter(Boolean).join(' · ');
     $('lower').classList.add('show');
+    // Upright, the info panel above the list can change height; keep the playing row in view.
+    if (upright() && S.view === 'player') scrollToRow();
     clearTimeout(S.bannerTimer);
     S.bannerTimer = setTimeout(hideBanner, keepOpen ? CONTROLS_MS : BANNER_MS);
     renderPlayerFocus();
@@ -894,10 +1020,26 @@
   $('sound-chip').addEventListener('click', toggleSound);
   $('p-sound').addEventListener('click', () => { toggleSound(); openControls(); });
   $('p-guide').addEventListener('click', () => history.back());
-  $('player').addEventListener('mousemove', () => { if (S.view === 'player') openControls(); });
-  $('player').addEventListener('click', (e) => { if (e.target.closest('button')) return; openControls(); });
+  $('p-prev').addEventListener('click', () => { flip(-1); if (!upright()) openControls(); });
+  $('p-next').addEventListener('click', () => { flip(1); if (!upright()) openControls(); });
+  $('player').addEventListener('mousemove', () => { if (S.view === 'player' && !TOUCH && !upright()) openControls(); });
+  $('player').addEventListener('click', (e) => {
+    if (e.target.closest('button') || e.target.closest('#p-guide-wrap') || upright()) return;
+    // Tap the picture to show the controls; tap again to hide them.
+    if (TOUCH && $('lower').classList.contains('show') && S.controlsOpen) hideBanner(); else openControls();
+  });
+  // Turning the tablet re-lays the page.
+  const relayout = () => {
+    placeGuide();
+    const inner = $('list-inner'); inner.style.transform = ''; inner.dataset.offset = '0'; if (!nativeScroll()) $('list').scrollTop = 0;
+    if (S.view === 'guide' || (S.view === 'player' && upright())) renderGuide();
+    if (S.view === 'player' && S.current) { if (upright()) showBanner(S.current, false); else hideBanner(); }
+  };
+  if (PORTRAIT.addEventListener) PORTRAIT.addEventListener('change', relayout);
+  else if (PORTRAIT.addListener) PORTRAIT.addListener(relayout);
   // Mouse wheel scrolls the guide.
   $('list').addEventListener('wheel', (e) => {
+    if (nativeScroll()) return;   // the list scrolls natively
     const list = S.tabs[S.tab].list;
     S.zone = 'list';
     S.row = Math.max(0, Math.min(list.length - 1, S.row + (e.deltaY > 0 ? 1 : -1)));
