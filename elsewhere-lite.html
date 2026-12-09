@@ -84,8 +84,13 @@
   .tab.active::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--gold); }
   .tab.focus { color: var(--gold); }
 
-  .list { position: absolute; left: 5rem; width: 50rem; top: 13.2rem; bottom: 5.6rem; overflow: hidden; -webkit-mask-image: linear-gradient(180deg, #000 90%, transparent); mask-image: linear-gradient(180deg, #000 90%, transparent); }
+  .list { position: absolute; left: 5rem; width: 50rem; top: 13.2rem; bottom: 8.4rem; overflow-x: hidden; overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain; -webkit-mask-image: linear-gradient(180deg, #000 90%, transparent); mask-image: linear-gradient(180deg, #000 90%, transparent); }
+  .list::-webkit-scrollbar { display: none; }
   .list-inner { position: relative; }
+  .g-scroll { display: flex; gap: 1rem; align-items: center; }
+  .g-scroll .chip { font-size: 1rem; padding: 1.1rem 2.2rem; border-color: var(--gold-soft); color: var(--bone); }
+  .g-scroll .chip:hover { border-color: var(--gold); color: var(--gold); background: var(--gold-faint); }
+  .g-keys { margin-left: 1.6rem; }
   .country { display: flex; justify-content: space-between; align-items: baseline; padding: 1.5rem 1.2rem 0.5rem; font: 500 0.8rem/1 var(--mono); letter-spacing: 0.26em; text-transform: uppercase; color: var(--gold); opacity: 0.8; }
   .country span { color: var(--muted); letter-spacing: 0.14em; }
   .row { display: grid; grid-template-columns: 3.6rem 1fr auto; align-items: center; gap: 1rem; padding: 0.8rem 1.2rem; border-left: 2px solid transparent; }
@@ -116,7 +121,7 @@
   .c-foot .go { color: var(--gold); }
   .c-foot .go kbd { font: inherit; border: 1px solid var(--gold-soft); padding: 0.3rem 0.55rem; margin-right: 0.6rem; }
 
-  .hint { position: absolute; left: 5rem; right: 5rem; bottom: 2.4rem; display: flex; justify-content: space-between; font: 400 0.8rem/1 var(--mono); letter-spacing: 0.18em; color: var(--muted); text-transform: uppercase; }
+  .hint { position: absolute; left: 5rem; right: 5rem; bottom: 2.2rem; display: flex; justify-content: space-between; align-items: center; font: 400 0.8rem/1 var(--mono); letter-spacing: 0.18em; color: var(--muted); text-transform: uppercase; }
   .status { color: var(--muted); }
 
   /* ---------- player ---------- */
@@ -187,7 +192,7 @@
 
   /* ---------- touch screens (tablets, phones) ---------- */
   .touch .touch-only { display: inline-block; }
-  .touch .w-hint, .touch .hint > span:first-child, .touch .l-hint, .touch .c-foot .go kbd { display: none; }
+  .touch .w-hint, .touch .g-scroll, .touch .l-hint, .touch .c-foot .go kbd { display: none; }
   .touch .chip { font-size: max(0.85rem, 12px); padding: max(0.85rem, 12px) max(1.2rem, 16px); }
   .touch .l-ctrls .chip { background: rgba(8, 11, 19, 0.85); border-color: var(--gold-soft); color: var(--bone); }
   .touch .row .meta, .touch .row .num, .touch .country, .touch .c-facts { font-size: max(0.85rem, 11px); }
@@ -239,6 +244,7 @@
     .row .tag { font-size: 0.8rem; }
     #guide .card { display: none; }
     .hint { position: static; flex: none; padding: 1rem 1.6rem 1.4rem; border-top: 1px solid var(--line); font-size: 0.9rem; }
+    .g-scroll { display: none; }
 
     /* Player: picture on top, controls, then the guide. */
     #player { background: var(--ink); }
@@ -299,7 +305,7 @@
   <div class="list" id="list"><div class="list-inner" id="list-inner"></div></div>
   <aside class="card" id="card"></aside>
   <div class="hint">
-    <span><kbd>▲ ▼</kbd> browse &nbsp; <kbd>◀ ▶</kbd> region &nbsp; <kbd>OK</kbd> watch</span>
+    <span class="g-scroll"><button class="chip" id="g-up" type="button">▲ Up</button><button class="chip" id="g-down" type="button">▼ Down</button><span class="g-keys"><kbd>▲ ▼</kbd> browse &nbsp; <kbd>◀ ▶</kbd> region &nbsp; <kbd>OK</kbd> watch</span></span>
     <span class="status" id="feed-status"></span>
   </div>
 </section>
@@ -382,7 +388,9 @@
   if (TOUCH) document.documentElement.classList.add('touch');
   const PORTRAIT = window.matchMedia ? matchMedia('(orientation: portrait)') : { matches: false };
   const upright = () => PORTRAIT.matches;
-  const nativeScroll = () => TOUCH || upright() || S.drawer;
+  // The list scrolls natively everywhere: a TV's pointer (and its edge-scrolling)
+  // fights a list that slides itself, so the page only nudges it for the keys.
+  const nativeScroll = () => true;
   const S = {
     view: 'loading', channels: [], tabs: [], tab: 0, row: 0, zone: 'list',
     welcomeIdx: 0, playerIdx: 1, current: null, soundOn: true, seq: 0,
@@ -621,7 +629,7 @@
       else if (c.feedState === 'dead') meta.appendChild(el('span', 'tag', 'Reported down'));
       meta.appendChild(document.createTextNode(`${(c.city || '').toUpperCase()}  ${timeIn(c.timezone).time}`));
       row.appendChild(meta);
-      row.addEventListener('mouseenter', () => { S.zone = 'list'; S.row = i; refreshFocus(); });
+      row.addEventListener('mouseenter', () => { S.zone = 'list'; S.row = i; hoverFocus(); });
       row.addEventListener('click', () => { S.row = i; activate(c); });
       inner.appendChild(row);
     });
@@ -639,6 +647,14 @@
     $('sound-chip').classList.toggle('focus', S.zone === 'header');
     renderCard();
     scrollToRow();
+  }
+
+  // Pointer hover: move the highlight and the card only. Never scroll here.
+  function hoverFocus() {
+    [...$('list-inner').querySelectorAll('.row')].forEach(r => r.classList.toggle('focus', Number(r.dataset.i) === S.row));
+    [...$('tabs').children].forEach(b => b.classList.remove('focus'));
+    $('sound-chip').classList.remove('focus');
+    renderCard();
   }
 
   // Keeps the focused row in view without smooth scrolling, which stutters on TV chips.
@@ -1123,6 +1139,8 @@
   $('p-sound').addEventListener('click', () => { toggleSound(); openControls(); });
   $('p-guide').addEventListener('click', () => { if (upright()) history.back(); else toggleDrawer(); });
   $('d-close').addEventListener('click', toggleDrawer);
+  $('g-up').addEventListener('click', () => { $('list').scrollTop -= $('list').clientHeight * 0.8; });
+  $('g-down').addEventListener('click', () => { $('list').scrollTop += $('list').clientHeight * 0.8; });
   $('d-up').addEventListener('click', () => { $('list').scrollTop -= $('list').clientHeight * 0.8; openControls(); });
   $('d-down').addEventListener('click', () => { $('list').scrollTop += $('list').clientHeight * 0.8; openControls(); });
   $('p-fs').addEventListener('click', () => { isFull() ? exitFull() : enterFull(); openControls(); });
