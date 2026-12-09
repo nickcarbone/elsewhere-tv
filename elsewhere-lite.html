@@ -146,7 +146,44 @@
   .l-hint { font: 400 0.8rem/1 var(--mono); letter-spacing: 0.18em; color: var(--muted); text-transform: uppercase; margin-right: 1.4rem; }
   .l-hint kbd { font: inherit; color: var(--gold); border: 1px solid var(--gold-soft); padding: 0.2rem 0.45rem; margin: 0 0.2rem; }
 
-  .touch-only, .l-about, .p-guide-wrap { display: none; }
+  .touch-only, .l-about, .p-guide-wrap, .d-foot { display: none; }
+  .l-diag { font: 400 0.8rem/1.4 var(--mono); letter-spacing: 0.12em; color: var(--muted); text-transform: uppercase; margin-top: 0.4rem; }
+  .l-diag:empty { display: none; }
+
+  /* ---------- TV and desktop (landscape) ----------
+     A TV browser's remote usually drives an on-screen pointer, so every control
+     sits in one row at the bottom centre, and the guide opens as a drawer on the
+     right while the picture keeps playing. */
+  @media (orientation: landscape) {
+    .lower { flex-direction: column; align-items: stretch; }
+    .l-hint { display: none; }
+    .l-ctrls { justify-content: center; margin-top: 1.8rem; gap: 1.2rem; }
+    .l-ctrls .chip, .l-ctrls .chip.touch-only { display: inline-block; font-size: 1.05rem; padding: 1.25rem 2.1rem; background: rgba(8, 11, 19, 0.85); border-color: var(--gold-soft); color: var(--bone); }
+    .l-ctrls .chip:hover { border-color: var(--gold); color: var(--gold); background: var(--gold-faint); }
+    .l-ctrls .chip.fs-off { display: none; }
+
+    #player.drawer .stage { right: 44rem; }
+    #player.drawer .lower { right: 44rem; opacity: 1; transform: none; pointer-events: auto; }
+    #player.drawer .p-guide-wrap {
+      display: flex; flex-direction: column; position: absolute; top: 0; right: 0; bottom: 0; width: 44rem;
+      padding: 2.4rem 2rem 1.6rem; background: rgba(5, 7, 12, 0.95); border-left: 1px solid var(--line); z-index: 5;
+    }
+    #player.drawer #p-guide { border-color: var(--gold); color: var(--gold); }
+    .p-guide-wrap .tabs { position: static; flex: none; flex-wrap: wrap; gap: 0.9rem 1.8rem; }
+    .p-guide-wrap .tab { font-size: 1.35rem; padding-bottom: 0.8rem; }
+    .p-guide-wrap .list {
+      position: static; flex: 1 1 auto; min-height: 0; width: auto; margin-top: 0.6rem;
+      overflow-y: auto; scrollbar-width: none; -webkit-mask-image: none; mask-image: none;
+    }
+    .p-guide-wrap .list::-webkit-scrollbar { display: none; }
+    .p-guide-wrap .list-inner { transform: none !important; }
+    .p-guide-wrap .row { padding: 0.9rem 1rem; cursor: pointer; }
+    .p-guide-wrap .row:hover { background: var(--gold-faint); }
+    .p-guide-wrap .row .name { font-size: 1.5rem; }
+    .p-guide-wrap .d-foot { display: flex; gap: 1rem; padding-top: 1.2rem; border-top: 1px solid var(--line); }
+    .p-guide-wrap .d-foot .chip { flex: 1; text-align: center; font-size: 1rem; padding: 1.15rem 0.5rem; }
+    .p-guide-wrap .d-foot .chip:hover { border-color: var(--gold); color: var(--gold); background: var(--gold-faint); }
+  }
 
   /* ---------- touch screens (tablets, phones) ---------- */
   .touch .touch-only { display: inline-block; }
@@ -228,7 +265,7 @@
     .p-guide-wrap { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; padding-top: 1.2rem; }
   }
   /* Upright but not touch (a portrait monitor): no Prev/Next, so three columns. */
-  @media (orientation: portrait) { html:not(.touch) .l-ctrls { grid-template-columns: 1fr 1fr; } }
+  @media (orientation: portrait) { html:not(.touch) .l-ctrls { grid-template-columns: 1fr 1fr; } #p-fs { display: none; } }
 
   .loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font: 400 0.9rem/1 var(--mono); letter-spacing: 0.3em; color: var(--muted); text-transform: uppercase; }
 </style>
@@ -285,17 +322,25 @@
       <div class="l-name" id="l-name"></div>
       <div class="l-meta" id="l-meta"></div>
       <div class="l-note" id="l-note"></div>
+      <div class="l-diag" id="l-diag"></div>
       <div class="l-about" id="l-about"></div>
     </div>
     <div class="l-ctrls">
       <span class="l-hint"><kbd>▲ ▼</kbd> channel</span>
       <button class="chip touch-only" id="p-prev" type="button" aria-label="Previous channel">◀ Prev</button>
       <button class="chip" id="p-guide" type="button">Guide</button>
-      <button class="chip" id="p-sound" type="button"><span class="dot"></span><span id="p-sound-label">Sound on</span></button>
       <button class="chip touch-only" id="p-next" type="button" aria-label="Next channel">Next ▶</button>
+      <button class="chip" id="p-sound" type="button"><span class="dot"></span><span id="p-sound-label">Sound on</span></button>
+      <button class="chip" id="p-fs" type="button">Full screen</button>
     </div>
   </div>
-  <div class="p-guide-wrap" id="p-guide-wrap"></div>
+  <div class="p-guide-wrap" id="p-guide-wrap">
+    <div class="d-foot" id="d-foot">
+      <button class="chip" id="d-up" type="button">▲ Up</button>
+      <button class="chip" id="d-down" type="button">▼ Down</button>
+      <button class="chip" id="d-close" type="button">Close</button>
+    </div>
+  </div>
 </section>
 
 <script>
@@ -337,12 +382,12 @@
   if (TOUCH) document.documentElement.classList.add('touch');
   const PORTRAIT = window.matchMedia ? matchMedia('(orientation: portrait)') : { matches: false };
   const upright = () => PORTRAIT.matches;
-  const nativeScroll = () => TOUCH || upright();
+  const nativeScroll = () => TOUCH || upright() || S.drawer;
   const S = {
     view: 'loading', channels: [], tabs: [], tab: 0, row: 0, zone: 'list',
     welcomeIdx: 0, playerIdx: 1, current: null, soundOn: true, seq: 0,
     yt: null, ytRequested: false, forcedMute: false, muteWatch: null,
-    tuneTimer: null, bannerTimer: null, controlsOpen: false, lastInput: 0
+    tuneTimer: null, bannerTimer: null, controlsOpen: false, lastInput: 0, drawer: false
   };
 
   // ---------- helpers ----------
@@ -471,10 +516,10 @@
   // Upright, the tabs and list move under the picture while a channel plays,
   // so you can change channel without leaving the player.
   function placeGuide() {
-    const inPlayer = upright() && S.view === 'player';
+    const inPlayer = S.view === 'player' && (upright() || S.drawer);
     const tabs = $('tabs'), list = $('list');
     if (inPlayer) {
-      if (tabs.parentNode !== $('p-guide-wrap')) { $('p-guide-wrap').append(tabs, list); }
+      if (tabs.parentNode !== $('p-guide-wrap')) { $('p-guide-wrap').insertBefore(tabs, $('d-foot')); $('p-guide-wrap').insertBefore(list, $('d-foot')); }
     } else if (tabs.parentNode !== $('guide')) {
       $('guide').insertBefore(tabs, $('card'));
       $('guide').insertBefore(list, $('card'));
@@ -483,6 +528,7 @@
   }
   function show(view) {
     S.view = view;
+    if (view !== 'player') setDrawer(false);
     placeGuide();
     document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === view));
     if (view === 'welcome') renderWelcome();
@@ -526,9 +572,10 @@
       const b = el('button', 'w-btn' + (i === S.welcomeIdx ? ' focus' : ''), a.label);
       b.type = 'button';
       b.appendChild(el('small', null, a.sub));
-      b.addEventListener('click', a.run);
+      const run = () => { if (!TOUCH && !upright()) enterFull(); a.run(); };
+      b.addEventListener('click', run);
       b.addEventListener('mouseenter', () => { S.welcomeIdx = i; renderWelcomeFocus(); });
-      b._run = a.run;
+      b._run = run;
       box.appendChild(b);
     });
 
@@ -690,16 +737,66 @@
     setSound(S.forcedMute ? true : !S.soundOn);
     S.forcedMute = false;
     const video = $('screen').querySelector('video');
+    setTimeout(renderDiag, 900);
     if (video) {
       video.muted = !S.soundOn;
-      if (S.soundOn) video.play().catch(() => { /* stays muted until the next tune */ });
+      if (S.soundOn) { video.volume = 1; video.play().catch(() => { /* stays muted until the next tune */ }); }
       $('l-note').textContent = '';
       return;
     }
     if (S.yt && S.yt.mute) {
-      try { S.soundOn ? (S.yt.unMute(), S.yt.setVolume && S.yt.setVolume(100)) : S.yt.mute(); $('l-note').textContent = ''; return; } catch (e) { /* fall back to reload */ }
+      try {
+        if (S.soundOn) { S.yt.unMute(); if (S.yt.setVolume) S.yt.setVolume(100); if (S.yt.getPlayerState && S.yt.getPlayerState() !== 1) S.yt.playVideo(); }
+        else S.yt.mute();
+        $('l-note').textContent = ''; return;
+      } catch (e) { /* fall back to reload */ }
     }
     if (S.view === 'player' && S.current) loadStream(S.current, ++S.seq);
+  }
+
+  // What the page can see of the sound: shown under the channel name, so a
+  // silent TV can be told apart from a muted stream.
+  function renderDiag() {
+    const d = $('l-diag');
+    if (!d) return;
+    const video = $('screen').querySelector('video');
+    try {
+      if (video) {
+        d.textContent = `Audio check · direct stream · ${video.paused ? 'paused' : 'playing'} · ${video.muted ? 'muted' : 'unmuted'} · volume ${Math.round(video.volume * 100)}`;
+      } else if (S.yt && S.yt.isMuted) {
+        const st = { '-1': 'not started', 0: 'ended', 1: 'playing', 2: 'paused', 3: 'buffering', 5: 'cued' }[S.yt.getPlayerState()] || 'loading';
+        d.textContent = `Audio check · YouTube · ${st} · ${S.yt.isMuted() ? 'muted' : 'unmuted'} · volume ${S.yt.getVolume()}`;
+      } else d.textContent = '';
+    } catch (e) { d.textContent = ''; }
+  }
+
+  // ---------- full screen ----------
+  const FS_EL = document.documentElement;
+  const fsSupported = !!(FS_EL.requestFullscreen || FS_EL.webkitRequestFullscreen);
+  const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  function enterFull() {
+    if (!fsSupported || isFull()) return;
+    try { const r = (FS_EL.requestFullscreen || FS_EL.webkitRequestFullscreen).call(FS_EL); if (r && r.catch) r.catch(() => { /* refused */ }); } catch (e) { /* refused */ }
+  }
+  function exitFull() {
+    try { const r = (document.exitFullscreen || document.webkitExitFullscreen).call(document); if (r && r.catch) r.catch(() => { /* ignore */ }); } catch (e) { /* ignore */ }
+  }
+  function renderFull() {
+    $('p-fs').classList.toggle('fs-off', !fsSupported);
+    $('p-fs').textContent = isFull() ? 'Exit full screen' : 'Full screen';
+  }
+
+  // ---------- guide drawer (TV and desktop) ----------
+  function setDrawer(on) {
+    S.drawer = !!on;
+    $('player').classList.toggle('drawer', S.drawer);
+  }
+  function toggleDrawer() {
+    setDrawer(!S.drawer);
+    const inner = $('list-inner'); inner.style.transform = ''; inner.dataset.offset = '0';
+    placeGuide();
+    if (S.drawer) { S.zone = 'list'; if (S.current) placeCursor(S.current); renderGuide(); }
+    openControls();
   }
 
   // ---------- player ----------
@@ -758,6 +855,7 @@
     $('l-name').textContent = c.name;
     $('l-meta').textContent = [c.city || c.country, c.country !== c.city ? c.country : null, t.time, c.language].filter(Boolean).join(' · ');
     if (!S.forcedMute) $('l-note').textContent = '';
+    renderDiag();
     $('l-about').textContent = [c.category, usually(c, t.hour)].filter(Boolean).join(' · ');
     $('lower').classList.add('show');
     // Upright, the info panel above the list can change height; keep the playing row in view.
@@ -766,7 +864,10 @@
     S.bannerTimer = setTimeout(hideBanner, keepOpen ? CONTROLS_MS : BANNER_MS);
     renderPlayerFocus();
   }
-  function hideBanner() { $('lower').classList.remove('show'); S.controlsOpen = false; renderPlayerFocus(); }
+  function hideBanner() {
+    if (S.drawer && S.view === 'player' && !upright()) return;   // the controls stay up while the drawer is open
+    $('lower').classList.remove('show'); S.controlsOpen = false; renderPlayerFocus();
+  }
   function openControls() { S.controlsOpen = true; showBanner(S.current, true); }
   function renderPlayerFocus() {
     $('p-guide').classList.toggle('focus', S.controlsOpen && S.playerIdx === 0);
@@ -967,7 +1068,8 @@
     let handled = true;
 
     if (k(KEY.back)) {
-      if (S.view === 'player' && S.controlsOpen) hideBanner();
+      if (S.view === 'player' && S.drawer) toggleDrawer();
+      else if (S.view === 'player' && S.controlsOpen) hideBanner();
       else if (S.view === 'welcome') handled = false;   // let the browser leave the page
       else history.back();
     } else if (S.view === 'welcome') {
@@ -1019,7 +1121,13 @@
   // Pointer support for the TV's cursor mode or a computer.
   $('sound-chip').addEventListener('click', toggleSound);
   $('p-sound').addEventListener('click', () => { toggleSound(); openControls(); });
-  $('p-guide').addEventListener('click', () => history.back());
+  $('p-guide').addEventListener('click', () => { if (upright()) history.back(); else toggleDrawer(); });
+  $('d-close').addEventListener('click', toggleDrawer);
+  $('d-up').addEventListener('click', () => { $('list').scrollTop -= $('list').clientHeight * 0.8; openControls(); });
+  $('d-down').addEventListener('click', () => { $('list').scrollTop += $('list').clientHeight * 0.8; openControls(); });
+  $('p-fs').addEventListener('click', () => { isFull() ? exitFull() : enterFull(); openControls(); });
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, renderFull));
+  renderFull();
   $('p-prev').addEventListener('click', () => { flip(-1); if (!upright()) openControls(); });
   $('p-next').addEventListener('click', () => { flip(1); if (!upright()) openControls(); });
   $('player').addEventListener('mousemove', () => { if (S.view === 'player' && !TOUCH && !upright()) openControls(); });
@@ -1030,6 +1138,7 @@
   });
   // Turning the tablet re-lays the page.
   const relayout = () => {
+    if (upright()) setDrawer(false);
     placeGuide();
     const inner = $('list-inner'); inner.style.transform = ''; inner.dataset.offset = '0'; if (!nativeScroll()) $('list').scrollTop = 0;
     if (S.view === 'guide' || (S.view === 'player' && upright())) renderGuide();
